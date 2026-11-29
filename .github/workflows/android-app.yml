@@ -17,10 +17,12 @@ permissions:
 jobs:
   app:
     runs-on: ubuntu-latest
-    env:
-      VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+
+      # Play needs a higher versionCode than the v1 builds (Ray-5106 repo reached ~20), so this repo starts at 100
+      - name: Version code
+        run: echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
