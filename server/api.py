@@ -235,6 +235,10 @@ async def image(file: UploadFile = File(...), scan_type: str = Form("CT scan")):
         img = imaging.load_image(data, file.filename or "")
     except Exception:
         raise HTTPException(422, "Could not open that image. Try PNG, JPG or DICOM.")
+    if not dmod:                                  # DICOM files come from a scanner, so only check pictures
+        bad = imaging.scan_check(img)
+        if bad:
+            raise HTTPException(422, bad)
     with LOCK:
         out = imaging.analyze_image(img, scan_type)
         out["memory"] = SCANS.query(img, scan_type)
