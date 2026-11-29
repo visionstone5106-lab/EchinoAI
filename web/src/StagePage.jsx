@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { DEMO, api } from './api.js'
 import { Bars, Card, PHASE_COLOR, Pill, Rings, STATUS, Spinner, pct } from './ui.jsx'
 import { lang, t } from './i18n.js'
@@ -42,6 +42,8 @@ export default function StagePage({ meta, onCase }) {
   const resultRef = useRef(null)
   const fileRef = useRef(null)
   const samples = meta?.samples || []
+  // scan only, no report: the doctor can still approve or override the image model's stage
+  const imgCase = useMemo(() => (img?.ok && !img.phase_only && img.stage ? { most_likely: img.stage } : null), [img])
 
   async function onDevice(f) {
     if (!f) return
@@ -170,7 +172,7 @@ export default function StagePage({ meta, onCase }) {
         {res?.device && <DeviceCard d={res.device} onConfirm={v => { setComp(v); run(shown.report, shown.size, shown.scan, file, v) }} />}
         {res && <Details res={res} text={shown.report} scan={shown.scan} />}
         {(img || imgErr) && <ImageCard img={img} err={imgErr} res={res} />}
-        {res && <Signoff res={res} report={shown.report} size={shown.size} scan={shown.scan} img={img} devId={dev?.report_id || null} stages={meta?.stages || []} />}
+        {(res || imgCase) && <Signoff res={res || imgCase} report={res ? shown.report : ''} size={shown.size} scan={shown.scan} img={img} devId={dev?.report_id || null} stages={meta?.stages || []} />}
       </div>
     </>
   )
@@ -299,7 +301,7 @@ function ImageCard({ img, err, res }) {
           {img && <div className="fine">{img.note}</div>}
         </Card>
         {img?.memory && (
-          <Card title={`Similar confirmed ${img.modality} scans`}>
+          <Card title={`Similar confirmed ${img.modality} images`}>
             {img.memory.n === 0
               ? <div className="note">No confirmed scans of this type yet. When a doctor signs off this case, the de-identified scan is stored and the next similar scan finds it.</div>
               : <>{img.memory.top_k.map(t => <div className="rowi" key={t.case_id}><div>Case {t.case_id}</div><span className="tag" style={{ background: '#E7EEE8', color: 'var(--green)' }}>{t.stage} · {t.similarity.toFixed(2)}</span></div>)}

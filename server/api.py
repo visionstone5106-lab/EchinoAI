@@ -277,7 +277,10 @@ def signoff(inp: SignoffIn):
     if not inp.clinician.strip():
         raise HTTPException(422, "A clinician name or ID is required.")
     with LOCK:
-        res = model().analyze(inp.report, _fields(inp.size_cm))
+        if inp.report.strip():
+            res = model().analyze(inp.report, _fields(inp.size_cm))
+        else:                                     # scan-only case: the doctor signs off the image result
+            res = {"stage": None, "status": "IMAGE_ONLY", "prediction_set": [], "most_likely": None}
         row = {"time": datetime.now().isoformat(timespec="seconds"), "clinician": inp.clinician[:40],
                "scan_type": inp.scan_type, "report": inp.report[:300], "system_stage": res["stage"] or "",
                "system_status": res["status"], "prediction_set": "|".join(res["prediction_set"]),
@@ -287,7 +290,7 @@ def signoff(inp: SignoffIn):
                "messages": [f"{'Approved' if inp.decision == 'Accept' else 'Override'} by {inp.clinician[:40]}: saved to the audit log."]}
         if not inp.save_to_memory:                # nothing enters the Hopfield memory without the doctor's approval
             out["messages"].append("Not saved to EchinoAI's memory (audit log only).")
-        if inp.save_to_memory and inp.teach_report:
+        if inp.save_to_memory and inp.teach_report and inp.report.strip():
             lr = LEARNER.add(inp.report, inp.size_cm, inp.final_stage, inp.clinician, inp.decision, system=res)
             out["learn"] = lr
             out["messages"].append(lr["message"])
