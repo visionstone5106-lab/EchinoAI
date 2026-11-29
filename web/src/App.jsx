@@ -4,11 +4,13 @@ import { Card, Logo, Spinner } from './ui.jsx'
 import StagePage from './StagePage.jsx'
 import LearningPage from './LearningPage.jsx'
 import AboutPage from './AboutPage.jsx'
+import Chat from './Chat.jsx'
+import { LANGS, applyDir, lang, setLang, t } from './i18n.js'
 
 const PAGES = [
-  ['stage', 'New case', 'M4 12h16M12 4v16'],
-  ...(DEMO ? [['learning', 'Learning', 'M4 19l5-6 4 3 7-9']] : []),
-  ['about', 'About', 'M12 8v.01M11 12h1v5h1'],
+  ['stage', 'stage', 'M4 12h16M12 4v16'],
+  ...(DEMO ? [['learning', 'learning', 'M4 19l5-6 4 3 7-9']] : []),
+  ['about', 'about', 'M12 8v.01M11 12h1v5h1'],
 ]
 
 // Unknown links (#something-old) get a "not found" page instead of silently showing New case
@@ -36,6 +38,9 @@ export default function App() {
   const [health, setHealth] = useState(null)
   const [down, setDown] = useState('')
   const [settings, setSettings] = useState(false)
+  const [lg, setLg] = useState(lang())
+  const [chatCase, setChatCase] = useState(null)
+  useEffect(() => { applyDir() }, [lg])
 
   const go = p => { setPage(p); history.replaceState(null, '', `#${p}`); window.scrollTo({ top: 0 }) }
   useEffect(() => { const h = () => setPage(fromHash()); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h) }, [])
@@ -60,12 +65,16 @@ export default function App() {
       <header className="nav">
         <button className="brand" onClick={() => go('stage')} aria-label="EchinoAI home"><Logo /> EchinoAI</button>
         <nav className="tabs" aria-label="Main">
-          {PAGES.map(([id, label]) => <button key={id} className="tab" aria-current={page === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}
+          {PAGES.map(([id, label]) => <button key={id} className="tab" aria-current={page === id ? 'page' : undefined} onClick={() => go(id)}>{t(label)}</button>)}
         </nav>
         <button className="server" onClick={() => setSettings(s => !s)} aria-expanded={settings} aria-label={`Server ${ok ? 'connected' : 'not connected'}. Settings`}>
           <span className="dot" style={{ background: ok ? '#2F7D4F' : '#B3392F' }} aria-hidden="true" />
-          <span className="lbl2">{ok ? 'Connected' : 'Not connected'}</span>
+          <span className="lbl2">{ok ? t('connected') : t('notConnected')}</span>
         </button>
+        <label className="langpick"><span className="sr">{t('language')}</span>
+          <select value={lg} onChange={e => { setLang(e.target.value); setLg(e.target.value) }} aria-label={t('language')}>
+            {LANGS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+          </select></label>
       </header>
 
       {settings && <Settings health={health} onSave={() => { setSettings(false); connect() }} />}
@@ -79,9 +88,9 @@ export default function App() {
               <button className="btn ghost" onClick={() => setSettings(true)}>Server settings</button>
             </div>
           </Card>
-        ) : !meta ? <Spinner label="Connecting" /> : (
+        ) : !meta ? <Spinner label={t('connecting')} /> : (
           <div className="page-enter" key={page}>
-            {page === 'stage' && <StagePage meta={meta} />}
+            {page === 'stage' && <StagePage meta={meta} onCase={setChatCase} />}
             {page === 'learning' && DEMO && <LearningPage />}
             {page === 'about' && <AboutPage meta={meta} />}
             {page === 'missing' && <NotFound onHome={() => go('stage')} />}
@@ -90,18 +99,20 @@ export default function App() {
       </main>
 
       <footer className="foot">
-        <div className="disclaimer" role="note"><b>Not a diagnosis.</b> Only to be used as a doctor's aid tool.</div>
+        <div className="disclaimer" role="note"><b>{t('notDiag')}</b> {t('aidTool')}</div>
         <div>EchinoAI · Team Tech_Forge · DATANYX'26, MJCET, Banjara Hills, Hyderabad</div>
         <div className="footlinks">
           <a href="mailto:rayhanhameed5@gmail.com">rayhanhameed5@gmail.com</a>
-          <a href="./privacy.html">Privacy policy</a>
-          <a href="./terms.html">Terms of use</a>
+          <a href="./privacy.html">{t('privacy')}</a>
+          <a href="./terms.html">{t('terms')}</a>
         </div>
-        <div className="fine">No cookies, no tracking.</div>
+        <div className="fine">{t('noCookies')}</div>
       </footer>
 
+      <Chat res={page === 'stage' ? chatCase : null} />
+
       <nav className="bottombar" aria-label="Main">
-        {PAGES.map(([id, label, d]) => <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => go(id)}><Icon d={d} />{label}</button>)}
+        {PAGES.map(([id, label, d]) => <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => go(id)}><Icon d={d} />{t(label)}</button>)}
       </nav>
     </div>
   )

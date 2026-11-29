@@ -123,6 +123,7 @@ class SignoffIn(BaseModel):
     case_image_id: str | None = None             # scan to keep with the case in AWS S3 (from /api/image)
     device_report_id: str | None = None          # VEYRA report PDF the patient brought (from /api/device_report)
     share_case: bool = True                      # False = keep this case on the Pi only
+    save_to_memory: bool = False                 # memory is written ONLY when the doctor clicks Approve and save / Confirm override
 
 
 def _fields(size_cm, complication=None, serology=None):
@@ -282,14 +283,17 @@ def signoff(inp: SignoffIn):
                "system_status": res["status"], "prediction_set": "|".join(res["prediction_set"]),
                "decision": inp.decision, "final_stage": inp.final_stage, "reason": inp.reason}
         _audit(row)
-        out = {"saved": True, "messages": ["Saved to the audit log."]}
-        if inp.teach_report:
+        out = {"saved": True, "memory_saved": bool(inp.save_to_memory),
+               "messages": [f"{'Approved' if inp.decision == 'Accept' else 'Override'} by {inp.clinician[:40]}: saved to the audit log."]}
+        if not inp.save_to_memory:                # nothing enters the Hopfield memory without the doctor's approval
+            out["messages"].append("Not saved to EchinoAI's memory (audit log only).")
+        if inp.save_to_memory and inp.teach_report:
             lr = LEARNER.add(inp.report, inp.size_cm, inp.final_stage, inp.clinician, inp.decision, system=res)
             out["learn"] = lr
             out["messages"].append(lr["message"])
             if "retrain" in lr:
                 out["messages"].append("Retraining: " + lr["retrain"]["message"])
-        if inp.image_id and inp.image_id in LAST_IMAGE:
+        if inp.save_to_memory and inp.image_id and inp.image_id in LAST_IMAGE:
             img, mod = LAST_IMAGE[inp.image_id]
             r = SCANS.add(img, mod, inp.final_stage, inp.clinician, inp.decision)
             out["messages"].append(r["message"])

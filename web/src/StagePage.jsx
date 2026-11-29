@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { DEMO, api } from './api.js'
 import { Bars, Card, PHASE_COLOR, Pill, Rings, STATUS, Spinner, pct } from './ui.jsx'
+import { lang, t } from './i18n.js'
 
 const QUICK = [['H04', 'Clear case'], ['H09', 'Vague report'], ['H13', 'Ruptured cyst']]
 const SCANS = ['Ultrasound', 'CT scan', 'MRI']
@@ -21,7 +22,7 @@ function Highlight({ text, signs }) {
   return <div className="report">{out}</div>
 }
 
-export default function StagePage({ meta }) {
+export default function StagePage({ meta, onCase }) {
   const [scan, setScan] = useState('Ultrasound')
   const [report, setReport] = useState('')
   const [size, setSize] = useState('')
@@ -75,62 +76,62 @@ export default function StagePage({ meta }) {
   }
 
   useEffect(() => { if (res) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [res])
+  useEffect(() => { onCase?.(res ? { ...res, scan: shown.scan } : null) }, [res, shown])
 
   return (
     <>
       <div className="hero">
         <div>
-          <span className="eyebrow">WHO-IWGE · cystic echinococcosis</span>
-          <h1 className="h1">Stage the cyst.<br />Show the <em>evidence.</em><br />Let the doctor decide.</h1>
-          <p className="lead">EchinoAI reads an imaging report, finds the WHO signs, and gives a stage with an honest measure of
-            how sure it is. When it isn't sure, it says so and tells you what would settle it.</p>
+          <span className="eyebrow">{t('eyebrow')}</span>
+          <h1 className="h1">{t('h1a')}<br />{t('h1b')}<em>{t('h1em')}</em><br />{t('h1c')}</h1>
+          <p className="lead">{t('lead')}</p>
         </div>
 
         <Card className="no-print" aria-labelledby="in-title">
-          <h3 id="in-title">New case</h3>
+          <h3 id="in-title">{t('stage')}</h3>
           <div className="field">
-            <span className="lbl" id="scan-l">Scan type</span>
+            <span className="lbl" id="scan-l">{t('scanType')}</span>
             <div className="seg" role="group" aria-labelledby="scan-l">
-              {SCANS.map(s => <button key={s} type="button" aria-pressed={scan === s} onClick={() => setScan(s)}>{s}</button>)}
+              {SCANS.map(s => <button key={s} type="button" aria-pressed={scan === s} onClick={() => setScan(s)}>{t(s)}</button>)}
             </div>
           </div>
           <div className="field">
-            <span className="lbl">Upload the {scan === 'CT scan' ? 'CT scan' : scan.toLowerCase()} image <span style={{ fontWeight: 400, color: 'var(--muted)' }}>(PNG, JPG or DICOM)</span></span>
+            <span className="lbl">{t('upload')} ({t(scan)}) <span style={{ fontWeight: 400, color: 'var(--muted)' }}>(PNG, JPG or DICOM)</span></span>
             <div className={`drop${drag ? ' on' : ''}`} role="button" tabIndex={0}
               onClick={() => fileRef.current?.click()} onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && fileRef.current?.click()}
               onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
               onDrop={e => { e.preventDefault(); setDrag(false); onFile(e.dataTransfer.files[0]) }}>
               {file ? <><b>{file.name}</b> · {(file.size / 1024).toFixed(0)} KB <button type="button" className="btn small ghost" style={{ marginLeft: '.5rem' }}
-                onClick={e => { e.stopPropagation(); setFile(null) }}>Remove</button></>
-                : <><b>Tap to choose</b> or drop a file here</>}
+                onClick={e => { e.stopPropagation(); setFile(null) }}>{t('remove')}</button></>
+                : <><b>{t('tap')}</b> {t('drop')}</>}
             </div>
             <input ref={fileRef} type="file" accept="image/*,.dcm,application/dicom" hidden onChange={e => onFile(e.target.files[0])} />
           </div>
           <div className="field">
-            <span className="lbl">VEYRA device report <span style={{ fontWeight: 400, color: 'var(--muted)' }}>(PDF the patient brought from their VEYRA wearable, optional)</span></span>
+            <span className="lbl">{t('veyra')} <span style={{ fontWeight: 400, color: 'var(--muted)' }}>{t('veyraHint')}</span></span>
             <div className="drop" role="button" tabIndex={0} onClick={() => devRef.current?.click()}
               onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && devRef.current?.click()}
               onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); onDevice(e.dataTransfer.files[0]) }}>
               {devBusy ? <><Spinner label="Reading the report" /> Reading the VEYRA report…</>
                 : dev ? <><b>{dev.wearer || dev.device}</b> · {LEVEL_WORD[dev.device_alert?.level] || 'report'} · {dev.checksum_ok ? 'data check OK' : 'data check FAILED'}
                   <button type="button" className="btn small ghost" style={{ marginLeft: '.5rem' }} onClick={e => { e.stopPropagation(); setDev(null) }}>Remove</button></>
-                : <><b>Tap to choose</b> the VEYRA report PDF</>}
+                : <><b>{t('veyraTap')}</b></>}
             </div>
             <input ref={devRef} type="file" accept="application/pdf,.pdf" hidden onChange={e => { onDevice(e.target.files[0]); e.target.value = '' }} />
             {devErr && <div className="err" role="alert">{devErr}</div>}
           </div>
           <div className="field">
-            <label className="lbl" htmlFor="rep">Imaging report</label>
+            <label className="lbl" htmlFor="rep">{t('report')} {t('inEnglish')}</label>
             <textarea id="rep" value={report} onChange={e => setReport(e.target.value)}
               placeholder="e.g. Liver: 6 cm cyst with a detached floating membrane (water-lily sign)..." />
           </div>
           <div className="row field">
-            <div><label className="lbl" htmlFor="sz">Size (cm, optional)</label>
+            <div><label className="lbl" htmlFor="sz">{t('size')}</label>
               <input id="sz" type="number" inputMode="decimal" min="0" step="0.1" value={size} onChange={e => setSize(e.target.value)} /></div>
-            <div><label className="lbl" htmlFor="cp">Complication</label>
+            <div><label className="lbl" htmlFor="cp">{t('complication')}</label>
               <select id="cp" value={comp} onChange={e => setComp(e.target.value)}>
-                <option value="none">None reported</option><option value="rupture">Rupture</option>
-                <option value="infection">Infection</option><option value="biliary">Biliary communication</option>
+                <option value="none">{t('none')}</option><option value="rupture">{t('rupture')}</option>
+                <option value="infection">{t('infection')}</option><option value="biliary">{t('biliary')}</option>
               </select></div>
           </div>
           {DEMO && <>
@@ -151,7 +152,7 @@ export default function StagePage({ meta }) {
           </>}
           {err && <div className="err" role="alert">{err}</div>}
           <button type="button" className="btn primary" style={{ width: '100%' }} disabled={busy} onClick={() => run()}>
-            {busy ? <><Spinner label="Analysing" /> Reading the report…</> : 'Analyse'}
+            {busy ? <><Spinner label="Analysing" /> {t('reading')}</> : t('analyse')}
           </button>
         </Card>
       </div>
@@ -183,7 +184,7 @@ function DeviceCard({ d, onConfirm }) {
   const urg = { URGENT: ['#FBE3E1', '#B3261E'], SOON: ['#FBEFD2', '#8A5D00'], ROUTINE: ['#E1F0E5', '#2F7D4F'] }[d.urgency] || ['#EFE9DF', 'var(--muted)']
   return (
     <>
-      <h2 className="section">VEYRA device report <span className="exp">Decision factor</span></h2>
+      <h2 className="section">{t('veyra')} <span className="exp">Decision factor</span></h2>
       <Card>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '.5rem' }}>
           <div><b>{d.wearer || 'Wearer'}</b>{d.area ? ` · ${d.area}` : ''} · {d.device} · {fmtT(d.period?.from)} to {fmtT(d.period?.to)}</div>
@@ -217,20 +218,16 @@ function DeviceCard({ d, onConfirm }) {
 }
 
 function EmptyState({ stages }) {
-  const steps = [
-    ['Add the case', 'Choose the scan type, paste the report, and add the scan image or the VEYRA report PDF if you have them.'],
-    ['Read the answer', 'You get the WHO-IWGE stage, how sure EchinoAI is, the treatment options and the words in the report behind them.'],
-    ['Decide', 'Accept or change the stage and sign off. Your decision is saved and teaches EchinoAI.'],
-  ]
+  const steps = [[t('s1t'), t('s1d')], [t('s2t'), t('s2d')], [t('s3t'), t('s3d')]]
   return (
     <>
-      <h2 className="section">How to use it</h2>
+      <h2 className="section">{t('howTo')}</h2>
       <div className="grid3">
         {steps.map(([t, d], i) => <Card key={t}><span className="num">{i + 1}</span><div className="feat">{t}</div><div style={{ color: 'var(--muted)' }}>{d}</div></Card>)}
       </div>
-      <h2 className="section">The 7 WHO-IWGE stages</h2>
+      <h2 className="section">{t('stages7')}</h2>
       <div className="stagechips">
-        {stages.map(s => <div className="stagechip" key={s}><b>{s}</b><span style={{ color: PHASE_COLOR[PHASE_OF[s]] }}>{PHASE_OF[s]}</span></div>)}
+        {stages.map(s => <div className="stagechip" key={s}><b>{s}</b><span style={{ color: PHASE_COLOR[PHASE_OF[s]] }}>{t(PHASE_OF[s])}</span></div>)}
       </div>
     </>
   )
@@ -249,13 +246,14 @@ function Result({ res, scan, meta }) {
     <div className={`result fade${soft ? ' soft' : ''}`} aria-live="polite">
       <Rings />
       <div>
-        <div className="k">WHO-IWGE stage</div>
+        <div className="k">{t('whoStage')}</div>
         <div className="stage">{big}{sub && <small>{sub}</small>}</div>
-        <span className="phase" style={{ background: PHASE_COLOR[ph] }}>{ph.toUpperCase()}</span>
+        <span className="phase" style={{ background: PHASE_COLOR[ph] }}>{lang() === 'en' ? ph.toUpperCase() : t(ph)}</span>
       </div>
       <div>
         <Pill map={STATUS} value={res.status} />
-        {soft && <span className="caution">Treat this stage as a suggestion only</span>}
+        {soft && <span className="caution">{t('suggestion')}</span>}
+        {lang() !== 'en' && <div className="fine" style={{ color: 'inherit', opacity: .8 }}>{t('englishNote')}</div>}
         <ul className="reasons">{reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
         <div className="k" style={{ marginBottom: '.4rem' }}>Prediction set · 90% coverage</div>
         {all ? <span className="chip">All 7 stages still possible</span>
@@ -276,7 +274,7 @@ function Result({ res, scan, meta }) {
 function ImageCard({ img, err, res }) {
   return (
     <>
-      <h2 className="section">Scan image <span className="exp">Experimental second opinion</span></h2>
+      <h2 className="section">{t('scanImage')} <span className="exp">Experimental second opinion</span></h2>
       <div className="grid2">
         <Card title={img ? `${img.modality} image model` : 'Image'}>
           {err && <div className="err">{err}</div>}
@@ -319,7 +317,7 @@ function Details({ res, text, scan }) {
   const top = res.most_likely
   return (
     <>
-      <h2 className="section">Treatment options</h2>
+      <h2 className="section">{t('treat')}</h2>
       <Card title="Guideline options for the doctor to review">
         <ul>{res.management.options.map((o, i) => <li key={i}>{o}</li>)}</ul>
         {res.management.warnings.map((w, i) => <div className="warn" key={i}><b>Warning.</b> {w}</div>)}
@@ -327,7 +325,7 @@ function Details({ res, text, scan }) {
         <div className="fine">{res.management.disclaimer}</div>
       </Card>
 
-      <h2 className="section">Evidence in the report</h2>
+      <h2 className="section">{t('evidence')}</h2>
       <div className="grid2 wl">
         <Card title="Report with highlights">
           <Highlight text={text} signs={res.signs} />
@@ -340,7 +338,7 @@ function Details({ res, text, scan }) {
       </div>
 
       <details className="more">
-        <summary>How EchinoAI decided</summary>
+        <summary>{t('howDecided')}</summary>
         <div className="grid3" style={{ marginTop: '1rem' }}>
           <Card title="Stage probabilities"><Bars probs={res.probabilities} top={top} highlight={res.prediction_set} /></Card>
           <Card title="Three independent opinions">
@@ -383,62 +381,76 @@ function Details({ res, text, scan }) {
   )
 }
 
+// Doctor's sign-off. Nothing is written to EchinoAI's memory (Hopfield case memory, scan memory, retraining)
+// until the doctor clicks "Approve and save" or "Confirm override and save". The server enforces this too.
 function Signoff({ res, report, size, scan, img, devId, stages }) {
-  const [decision, setDecision] = useState('Accept')
+  const [mode, setMode] = useState('review')            // review | override | done
   const [final, setFinal] = useState(res.most_likely)
   const [who, setWho] = useState('')
   const [reason, setReason] = useState('')
-  const [teach, setTeach] = useState(true)
   const [teachImg, setTeachImg] = useState(true)
   const [busy, setBusy] = useState(false)
   const [msgs, setMsgs] = useState([])
+  const [done, setDone] = useState(null)
   const [err, setErr] = useState('')
-  useEffect(() => { setFinal(res.most_likely); setMsgs([]); setErr('') }, [res])
-  useEffect(() => { if (decision === 'Accept') setFinal(res.most_likely) }, [decision, res])
+  useEffect(() => { setFinal(res.most_likely); setMode('review'); setMsgs([]); setErr(''); setDone(null) }, [res])
 
-  async function save(e) {
-    e.preventDefault(); setErr(''); setMsgs([])
-    if (decision === 'Override' && !reason.trim()) { setErr('Please give a reason for the override.'); return }
-    if (!who.trim()) { setErr('Please enter a clinician name or ID.'); return }
+  async function save(decision, toMemory) {
+    setErr(''); setMsgs([])
+    if (!who.trim()) { setErr(t('errName')); return }
+    if (decision === 'Override' && !reason.trim()) { setErr(t('errReason')); return }
+    const stage = decision === 'Accept' ? res.most_likely : final
     setBusy(true)
     try {
-      const r = await api.signoff({ report, size_cm: size ? Number(size) : null, scan_type: scan, clinician: who, decision, final_stage: final,
-        reason, teach_report: teach, image_id: img && teachImg ? img.image_id : null,
+      const r = await api.signoff({ report, size_cm: size ? Number(size) : null, scan_type: scan, clinician: who, decision, final_stage: stage,
+        reason, save_to_memory: toMemory, teach_report: toMemory, image_id: toMemory && img && teachImg ? img.image_id : null,
         case_image_id: img?.image_id || null, device_report_id: devId })
-      setMsgs(r.messages)
+      setMsgs(r.messages); setDone({ decision, stage, memory: !!r.memory_saved }); setMode('done')
     } catch (e2) { setErr(e2.message) } finally { setBusy(false) }
   }
+
+  const locked = mode === 'done'
   return (
     <>
-      <h2 className="section">Your decision</h2>
-      <form className="card no-print" onSubmit={save}>
-        <div className="row field">
-          <div><span className="lbl" id="dec-l">Decision</span>
-            <div className="seg" role="group" aria-labelledby="dec-l">
-              {['Accept', 'Override'].map(d => <button key={d} type="button" aria-pressed={decision === d} onClick={() => setDecision(d)}>{d}</button>)}
-            </div></div>
-          <div><label className="lbl" htmlFor="fs">Final stage</label>
-            <select id="fs" value={final} onChange={e => setFinal(e.target.value)} disabled={decision === 'Accept'}>{stages.map(s => <option key={s}>{s}</option>)}</select></div>
-          <div><label className="lbl" htmlFor="who">Clinician name / ID</label>
-            <input id="who" type="text" value={who} onChange={e => setWho(e.target.value)} autoComplete="name" /></div>
+      <h2 className="section">{t('decision')}</h2>
+      <div className="card no-print signoff">
+        <div className={`savestate ${done ? (done.memory ? 'ok' : 'audit') : 'wait'}`} role="status">
+          {done ? <><b>{done.decision === 'Accept' ? '✓' : '✎'} {done.stage}</b> · {done.memory ? t('savedMem') : t('savedAudit')}</>
+            : <>⏸ {t('notSaved')}</>}
         </div>
-        {decision === 'Override' && <div className="field"><label className="lbl" htmlFor="rsn">Reason (required)</label>
-          <input id="rsn" type="text" value={reason} onChange={e => setReason(e.target.value)} /></div>}
-        <label className="row" style={{ gap: '.6rem', marginBottom: '.6rem', alignItems: 'flex-start' }}>
-          <input type="checkbox" checked={teach} onChange={e => setTeach(e.target.checked)} style={{ flex: '0 0 auto', width: '1.2rem', height: '1.2rem', marginTop: '.2rem' }} />
-          <span style={{ flex: 1 }}>Teach EchinoAI with this report. The de-identified text and the confirmed stage update the report model: instantly in its case memory, and retrained behind a safety gate every 10 reports.</span>
-        </label>
-        {img && <label className="row" style={{ gap: '.6rem', marginBottom: '.6rem', alignItems: 'flex-start' }}>
+        <div className="row field">
+          <div><span className="lbl">{t('suggested')}</span><div className="suggest">{res.most_likely}</div></div>
+          <div style={{ flex: 2 }}><label className="lbl" htmlFor="who">{t('clinician')}</label>
+            <input id="who" type="text" value={who} disabled={locked} onChange={e => setWho(e.target.value)} autoComplete="name" /></div>
+        </div>
+        {img && !locked && <label className="row" style={{ gap: '.6rem', marginBottom: '.6rem', alignItems: 'flex-start' }}>
           <input type="checkbox" checked={teachImg} onChange={e => setTeachImg(e.target.checked)} style={{ flex: '0 0 auto', width: '1.2rem', height: '1.2rem', marginTop: '.2rem' }} />
-          <span style={{ flex: 1 }}>Also keep the de-identified {scan} scan in the case memory (crop out any printed name first).</span>
+          <span style={{ flex: 1 }}>{t('keepScan')}</span>
         </label>}
+        {mode === 'override' && <div className="override">
+          <div className="row field">
+            <div><label className="lbl" htmlFor="fs">{t('yourStage')}</label>
+              <select id="fs" value={final} onChange={e => setFinal(e.target.value)}>{stages.map(s => <option key={s}>{s}</option>)}</select></div>
+            <div style={{ flex: 2 }}><label className="lbl" htmlFor="rsn">{t('reason')}</label>
+              <input id="rsn" type="text" value={reason} onChange={e => setReason(e.target.value)} /></div>
+          </div>
+        </div>}
         {err && <div className="err" role="alert">{err}</div>}
         {msgs.map((m, i) => <div className="note" role="status" key={i}>{m}</div>)}
-        <div className="row" style={{ marginTop: '.6rem' }}>
-          <button type="submit" className="btn primary" disabled={busy}>{busy ? <><Spinner /> Saving…</> : 'Save to audit log'}</button>
-          <button type="button" className="btn ghost" onClick={() => (window.EchinoAndroid ? window.EchinoAndroid.print() : window.print())}>Download case report (PDF)</button>
+        <div className="row decide" style={{ marginTop: '.6rem' }}>
+          {mode === 'review' && <>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => save('Accept', true)}>{busy ? <><Spinner /> {t('saving')}</> : `✓ ${t('approve')} (${res.most_likely})`}</button>
+            <button type="button" className="btn warnbtn" disabled={busy} onClick={() => { setMode('override'); setErr('') }}>✎ {t('override')}</button>
+          </>}
+          {mode === 'override' && <>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => save('Override', true)}>{busy ? <><Spinner /> {t('saving')}</> : `✓ ${t('confirmOverride')}`}</button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => setMode('review')}>{t('cancel')}</button>
+          </>}
+          <button type="button" className="btn ghost" onClick={() => (window.EchinoAndroid ? window.EchinoAndroid.print() : window.print())}>{t('download')}</button>
         </div>
-      </form>
+        {!locked && <button type="button" className="linkbtn" disabled={busy}
+          onClick={() => save(mode === 'override' ? 'Override' : 'Accept', false)}>{t('auditOnly')}</button>}
+      </div>
     </>
   )
 }

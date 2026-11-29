@@ -213,3 +213,20 @@ app.py                    the older Streamlit version, kept as a backup
 We are Team Tech_Forge, and we built EchinoAI at DATANYX'26 in MJCET, Hyderabad, for problem statement 1502, *Decoding Hydatid Cyst Stages for the Right Treatment*. Monish S led the team and wrote the WHO rules, the treatment logic and the hard test cases. Lokesh R built the CT and MRI image models and the CT and MRI report wording. Rayhan Hameed built the app, the learning system, the Raspberry Pi server, the website and the VEYRA report reader. Darius A made the presentation. VEYRA, our separate wearable, grew out of our Round 1 prototype.
 
 > **Not a diagnosis. Only to be used as a doctor's aid tool.** Every stage and treatment option that EchinoAI gives has to be checked by a qualified doctor.
+
+## Judges' round updates (29 Nov 2026)
+
+After the first judging round we made four changes.
+
+1. **Nothing is saved without the doctor.** Every result now ends with two clear choices, **Approve and save** and **Override** (pick your own stage and give a reason, then confirm). Until the doctor clicks one of them, the case is marked "Not saved yet" and nothing goes into the Hopfield case memory, the scan memory or the retraining queue. The server enforces this as well: `/api/signoff` only writes to memory when `save_to_memory` is true, which only those two buttons send. A doctor can also sign off for the audit log only, without teaching EchinoAI.
+2. **Ask EchinoAI chatbot.** A helper in the corner of every page answers questions about the WHO-IWGE stages, the stage-based treatment options, PAIR, albendazole, how sure EchinoAI is, how the memory learns, the VEYRA report and privacy, and it explains the case on screen (why this stage, treatment for this case, what would make it surer). It answers only from its built-in guide and the current result, so it cannot make facts up, and nothing is sent to any outside AI service.
+3. **Four languages.** English, Tamil (தமிழ்), Hindi (हिन्दी) and Urdu (اردو), chosen from the menu in the top bar and remembered on each device. Urdu switches the whole page to right to left. The WHO stage codes stay the same in every language, and the imaging report is still written in English because the staging model reads English reports.
+4. **Vision-language models (next step).** A medical VLM such as Google's MedGemma 1.5 4B could read the CT image and write a draft findings text, which our tested report engine would then stage and the doctor would edit. It needs about 5 to 9 GB of memory, so it would run on AWS or a GPU, not on the 4 GB Pi. We will only add it after testing it on our unseen CT images, the same way we tested the CT model.
+
+### Credits for outside material
+
+- WHO-IWGE classification and treatment guidance: Brunetti E, Kern P, Vuitton DA, Writing Panel for the WHO-IWGE. Expert consensus for the diagnosis and treatment of cystic and alveolar echinococcosis in humans. Acta Tropica 2010;114:1-16. Used as the knowledge source for the chatbot.
+- Fonts: Noto Sans Tamil, Noto Sans Devanagari and Noto Naskh Arabic by Google (SIL Open Font License 1.1), via Fontsource.
+- MedGemma (planned, not yet used): Google Health AI Developer Foundations, used under its terms of use.
+
+Translations were written by the team and should be checked by native speakers before clinical use.
