@@ -32,8 +32,8 @@ def main():
     print(line)
     print(" ON THE RASPBERRY PI")
     print(f"  Doctor sign-offs (audit log) ........ {len(audit):>7}   ({approved} approved, {overridden} overridden)")
-    print(f"  Approved cases learned (reports) ..... {h.get('n_learned', 0):>7}")
-    print(f"  Hopfield report memory patterns ...... {str(rm.get('patterns', '?')):>7}   (cap {rm.get('cap', st.get('caps', {}).get('report_memory', '?'))})")
+    print(f"  Cases learned after doctor approval .. {h.get('n_learned', 0):>7}")
+    print(f"  Hopfield report memory patterns ...... {str(rm.get('patterns', '?')):>7}   (1,680 built-in reference cases + learned ones, cap {rm.get('cap', 5000)})")
     for m, v in (st.get("scan_memories") or {}).items():
         print(f"  Scan memory, {m:<11} ............ {v.get('confirmed', 0):>7}   (cap {st.get('caps', {}).get('scan_memory_per_type', 2000)})")
     print(f"  Report model version in use .......... {h.get('model_version')!s:>7}")
