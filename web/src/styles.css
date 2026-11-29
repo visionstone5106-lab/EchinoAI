@@ -327,3 +327,21 @@ html[dir="rtl"] .override { border-left: 0; border-right: 4px solid #B8860B; }
 @media print { .chatfab, .chatbox { display: none !important; } }
 html, body { overflow-x: clip; }
 html[dir="rtl"] .skip:not(:focus) { left: auto; right: -9999px; }
+/* chat chips: one scrollable row, less clutter */
+.chatbox .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.chatbox .chips::-webkit-scrollbar { display: none; }
+.chatbox .chips .chip { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 760px) {
+  .signoff .row.field { flex-direction: column; align-items: stretch; gap: .6rem; }
+  .signoff .decide { flex-direction: column; align-items: stretch; }
+  .signoff .decide .btn { width: 100%; justify-content: center; }
+  .chatbox { inset: 4.6rem .5rem 9.4rem .5rem; width: auto; max-height: none; }
+  .chatfab { padding: .75rem; }
+}
+/* long Tamil / Hindi words must never push cards past the screen edge */
+.hero > *, .grid2 > *, .grid3 > *, .card { min-width: 0; }
+html:not([lang="en"]) h1.h1, html:not([lang="en"]) .seg button, html:not([lang="en"]) .drop { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  html[lang="ta"] h1.h1 { font-size: 1.75rem; }
+  html:not([lang="en"]) .seg button { font-size: .85rem; padding-inline: .4rem; }
+}

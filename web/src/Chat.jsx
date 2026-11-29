@@ -101,7 +101,7 @@ export default function Chat({ res }) {
           <header><b>{t('chatTitle')}</b><button type="button" className="btn small ghost" onClick={() => setOpen(false)}>{t('close')}</button></header>
           <div className="chatlog" aria-live="polite">
             <div className="bubble bot">{t('chatHello')}</div>
-            {log.map((m, i) => m.me ? <div key={i} className="bubble me">{m.text}</div>
+            {log.map((m, i) => m.me ? <div key={i} className="bubble me" dir="auto">{m.text}</div>
               : <div key={i} className="bubble bot">{m.lines.map((l, j) => <p key={j} dir="auto">{l}</p>)}</div>)}
             <div ref={end} />
           </div>

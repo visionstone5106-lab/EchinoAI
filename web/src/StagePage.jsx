@@ -416,7 +416,7 @@ function Signoff({ res, report, size, scan, img, devId, stages }) {
       <div className="card no-print signoff">
         <div className={`savestate ${done ? (done.memory ? 'ok' : 'audit') : 'wait'}`} role="status">
           {done ? <><b>{done.decision === 'Accept' ? '✓' : '✎'} {done.stage}</b> · {done.memory ? t('savedMem') : t('savedAudit')}</>
-            : <>⏸ {t('notSaved')}</>}
+            : <>{t('notSaved')}</>}
         </div>
         <div className="row field">
           <div><span className="lbl">{t('suggested')}</span><div className="suggest">{res.most_likely}</div></div>
