@@ -299,6 +299,7 @@ function ImageCard({ img, err, res }) {
             </>
           ) : <div className="note">{img.message}</div>)}
           {img && <div className="fine">{img.note}</div>}
+          {img?.ok && img.modality === 'CT scan' && <div className="warn"><b>Only for scans that show a cyst.</b> The CT model learned from hydatid cyst images only, so it cannot say "no cyst". On a normal CT it will still show a stage: ignore it.</div>}
         </Card>
         {img?.memory && (
           <Card title={`Similar confirmed ${img.modality} images`}>
